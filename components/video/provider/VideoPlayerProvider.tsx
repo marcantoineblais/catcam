@@ -21,7 +21,7 @@ type VideoPlayerContextValue = {
   setQueue: Dispatch<SetStateAction<Video[]>>;
 
   currentVideo: Video | null;
-  selectVideo: (video: Video) => void;
+  selectVideo: (video: Video | null) => void;
   next: () => void;
   previous: () => void;
 
@@ -72,7 +72,10 @@ export function VideoPlayerProvider({ initialQueue = [], children }: Props) {
 
   const fullscreen = useVideoFullscreen({ isReady: currentVideo !== null });
 
-  const selectVideo = useCallback((video: Video) => setCurrentVideo(video), []);
+  const selectVideo = useCallback(
+    (video: Video | null) => setCurrentVideo(video),
+    [],
+  );
 
   const next = useCallback(() => {
     const currentIndex = queue.findIndex(

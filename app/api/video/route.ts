@@ -2,6 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { SERVER_URL } from "@/app/config";
 
+/** "<auth>/videos/<group>/<monitor>/<file>.mp4" -> "<monitor>_<file>.mp4" */
+function getDownloadName(path: string) {
+  const [file = "video.mp4", monitorId] = path
+    .split("?")[0]
+    .split("/")
+    .reverse();
+  const name = monitorId ? `${monitorId}_${file}` : file;
+  return name.replace(/[^\w.-]/g, "_");
+}
+
 /**
  * Proxies video requests to SERVER_URL with headers required for seeking.
  * Path is passed as a query param (same pattern as /api/image).
@@ -42,6 +52,14 @@ export async function GET(request: NextRequest) {
   );
   const contentRange = upstream.headers.get("content-range");
   if (contentRange) responseHeaders.set("content-range", contentRange);
+
+  // ?download=1 makes the browser save the file instead of playing it
+  if (request.nextUrl.searchParams.get("download") === "1") {
+    responseHeaders.set(
+      "content-disposition",
+      `attachment; filename="${getDownloadName(path)}"`,
+    );
+  }
 
   return new NextResponse(upstream.body, {
     status: upstream.status,
