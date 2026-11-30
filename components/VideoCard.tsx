@@ -1,8 +1,8 @@
 "use client";
 
-import { faPlay } from "@fortawesome/free-solid-svg-icons";
+import { faEllipsisVertical, faPlay } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { startTransition, useEffect, useState } from "react";
+import { startTransition, useCallback, useEffect, useState } from "react";
 import { MouseEventHandler } from "react";
 import { twJoin } from "tailwind-merge";
 
@@ -11,26 +11,39 @@ import { getFormattedDate, getFormattedTime } from "@/libs/formatDate";
 import toImageUrl from "@/libs/toImageUrl";
 
 import Skeleton from "./Skeleton";
+import ContextMenu, {
+  ContextMenuItem,
+  ContextMenuPosition,
+} from "./ui/ContextMenu";
 
 export default function VideoCard({
   thumbnail = "",
   timestamp = new Date(),
   isSelected = false,
+  menuItems = [],
   onClick,
 }: {
   src?: string;
   thumbnail?: string;
   timestamp?: Date;
   isSelected?: boolean;
+  /** Actions shown in the card's menu (options button or right-click) */
+  menuItems?: ContextMenuItem[];
   containerRef?: React.RefObject<HTMLDivElement | null>;
   onClick?: MouseEventHandler;
 }) {
   const [imageLoading, setImageLoading] = useState<boolean>(true);
+  const [menuPosition, setMenuPosition] = useState<ContextMenuPosition | null>(
+    null,
+  );
+  const [menuButton, setMenuButton] = useState<HTMLButtonElement | null>(null);
   const {
     isVisible,
     setElement: setCard,
     element: card,
   } = useIntersectionObserver();
+  const hasMenu = menuItems.length > 0;
+  const closeMenu = useCallback(() => setMenuPosition(null), []);
   const imageWidth = 240;
   const imageHeight = 136;
 
@@ -50,11 +63,30 @@ export default function VideoCard({
     setImageLoading(!e.currentTarget.complete);
   }
 
+  function toggleMenu(e: React.MouseEvent<HTMLButtonElement>) {
+    e.stopPropagation();
+    if (menuPosition) {
+      closeMenu();
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    setMenuPosition({ x: rect.right, y: rect.bottom + 4, align: "end" });
+  }
+
+  function openMenuAtPointer(e: React.MouseEvent) {
+    if (!hasMenu) return;
+
+    e.preventDefault();
+    setMenuPosition({ x: e.clientX, y: e.clientY });
+  }
+
   return (
     <div ref={setCard} className="p-1.5 basis-1/2 md:basis-1/3 aspect-4/3">
       {isVisible && (
         <div
           onClick={onClick}
+          onContextMenu={openMenuAtPointer}
           data-active={isSelected ? true : undefined}
           className={twJoin(
             "relative w-full h-full flex flex-col rounded-2xl overflow-hidden bg-surface-card ring-1 ring-border group/video-card",
@@ -89,6 +121,26 @@ export default function VideoCard({
             </div>
           </Skeleton>
 
+          {hasMenu && (
+            <button
+              ref={setMenuButton}
+              type="button"
+              aria-label="Recording options"
+              aria-haspopup="menu"
+              aria-expanded={Boolean(menuPosition)}
+              data-open={menuPosition ? true : undefined}
+              onClick={toggleMenu}
+              className={twJoin(
+                "absolute top-1.5 right-1.5 z-10 grid size-8 place-items-center rounded-full bg-black/50 text-sm text-white backdrop-blur-sm",
+                "cursor-pointer opacity-0 transition-[opacity,background-color] duration-200 hover:bg-black/70",
+                "group-hover/video-card:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-white/70",
+                "data-open:opacity-100 pointer-coarse:opacity-100",
+              )}
+            >
+              <FontAwesomeIcon icon={faEllipsisVertical} />
+            </button>
+          )}
+
           <div className="w-full px-2.5 py-2 flex justify-between items-center gap-2 text-xs md:text-sm">
             <span className="font-medium truncate">
               {getFormattedDate(timestamp)}
@@ -99,6 +151,13 @@ export default function VideoCard({
           </div>
         </div>
       )}
+
+      <ContextMenu
+        position={menuPosition}
+        items={menuItems}
+        anchor={menuButton}
+        onClose={closeMenu}
+      />
     </div>
   );
 }

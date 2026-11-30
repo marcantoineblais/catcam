@@ -71,7 +71,7 @@ export default function Recordings() {
     updateSession,
   } = useSession();
 
-  const { currentVideo, setQueue } = useVideoPlayer();
+  const { currentVideo, queue, selectVideo, setQueue } = useVideoPlayer();
 
   const [selectedMonitor, setSelectedMonitor] = useState<Monitor | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
@@ -193,6 +193,18 @@ export default function Recordings() {
     setIsLoading(false);
   }
 
+  function handleVideoDeleted(video: Video) {
+    // Keep watching: move on to the next (older) recording, else the newer one
+    if (currentVideo?.src === video.src) {
+      const index = queue.findIndex((v) => v.src === video.src);
+      selectVideo(queue[index + 1] ?? queue[index - 1] ?? null);
+    }
+
+    const isKept = (v: Video) => v.src !== video.src;
+    updateSession((prev) => ({ videos: prev.videos.filter(isKept) }));
+    setRangeVideos((prev) => prev.filter(isKept));
+  }
+
   function toggleCarouselDrawer() {
     setIsDrawerOpen((isOpen) => !isOpen);
   }
@@ -308,6 +320,7 @@ export default function Recordings() {
             onScrollEnd={handleScrollEnd}
             isLoading={isLoading}
             nothingToLoad={nothingToLoad}
+            onVideoDeleted={handleVideoDeleted}
             emptyMessage={
               appliedRange ? "No recordings in this time range" : undefined
             }
