@@ -33,6 +33,13 @@ services:
     depends_on:
       - db
     env_file: stack.env
+    # The image drops root and runs as user "shinobi", whose ids come from
+    # PUID/PGID. They must match the uid/gid the camera share is mounted with
+    # on the host (/mnt/catcam_videos: uid=1000,gid=1000), or Shinobi can read
+    # it but not write recordings to it.
+    environment:
+      PUID: "1000"
+      PGID: "1000"
     volumes:
       - shinobi_home:/home/Shinobi
       - shinobi_config:/config
