@@ -2,7 +2,7 @@
 
 import { faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import Modal from "@/components/modal/Modal";
 import Button from "@/components/ui/Button";
@@ -13,20 +13,21 @@ type Props = {
   video: Video | null;
   isOpen: boolean;
   onClose: () => void;
-  onUnmount?: () => void;
   /** Called once the recording was deleted on the server */
-  onDeleted: (video: Video) => void;
+  onDeleted?: (video: Video) => void;
 };
 
 export default function DeleteRecordingModal({
   video,
   isOpen,
   onClose,
-  onUnmount,
   onDeleted,
 }: Props) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Must stay stable: Modal replays its closing step when onUnmount changes,
+  // and the list re-renders several times a second while a video plays
+  const clearError = useCallback(() => setError(null), []);
 
   function close() {
     if (!isDeleting) onClose();
@@ -47,7 +48,7 @@ export default function DeleteRecordingModal({
         throw new Error(data?.message ?? response.statusText);
       }
 
-      onDeleted(video);
+      onDeleted?.(video);
       onClose();
     } catch (error) {
       console.error("[Recordings] Failed to delete video:", error);
@@ -62,10 +63,7 @@ export default function DeleteRecordingModal({
       header="Delete recording?"
       isOpen={isOpen}
       onClose={close}
-      onUnmount={() => {
-        setError(null);
-        onUnmount?.();
-      }}
+      onUnmount={clearError}
       closeOnOutsideClick
       footer={
         <>

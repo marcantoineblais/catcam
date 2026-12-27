@@ -76,8 +76,7 @@ export default function RecordingsList({
       video={videoToDelete}
       isOpen={deleteModal.isOpen}
       onClose={deleteModal.onClose}
-      onUnmount={() => setVideoToDelete(null)}
-      onDeleted={(video) => onVideoDeleted?.(video)}
+      onDeleted={onVideoDeleted}
     />
   );
 
