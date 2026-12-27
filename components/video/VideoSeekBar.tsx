@@ -4,11 +4,11 @@ import { useCallback, useMemo, useRef } from "react";
 
 import useDebounce from "@/hooks/useDebounce";
 
-import { useVideoPlayer } from "./provider/VideoPlayerProvider";
+import { useVideoPlayer, useVideoProgress } from "./provider/VideoPlayerProvider";
 
 export default function VideoSeekBar() {
-  const { currentTime, buffer, duration, isPlaying, play, pause, seek } =
-    useVideoPlayer();
+  const { isPlaying, play, pause, seek } = useVideoPlayer();
+  const { currentTime, buffer, duration } = useVideoProgress();
 
   const seekingBarRef = useRef<HTMLDivElement>(null);
   const wasPlayingRef = useRef(false);

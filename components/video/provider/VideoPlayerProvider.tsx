@@ -8,6 +8,7 @@ import {
   SetStateAction,
   useCallback,
   useContext,
+  useMemo,
   useState,
 } from "react";
 
@@ -26,10 +27,6 @@ type VideoPlayerContextValue = {
   previous: () => void;
 
   videoRef: RefObject<HTMLVideoElement | null>;
-
-  currentTime: number;
-  buffer: number;
-  duration: number;
 
   isPlaying: boolean;
   isLoaded: boolean;
@@ -54,7 +51,16 @@ type VideoPlayerContextValue = {
   toggleFullscreen: () => void;
 };
 
+type VideoProgressContextValue = {
+  currentTime: number;
+  buffer: number;
+  duration: number;
+};
+
 const VideoPlayerContext = createContext<VideoPlayerContextValue | null>(null);
+const VideoProgressContext = createContext<VideoProgressContextValue | null>(
+  null,
+);
 
 type Props = {
   initialQueue?: Video[];
@@ -65,12 +71,14 @@ export function VideoPlayerProvider({ initialQueue = [], children }: Props) {
   const [queue, setQueue] = useState(initialQueue);
   const [currentVideo, setCurrentVideo] = useState<Video | null>(null);
 
-  const playback = useVideoPlayback({
+  const { playback, progress } = useVideoPlayback({
     src: currentVideo?.src ?? "",
     isLiveStream: currentVideo?.isLiveStream ?? false,
   });
 
-  const fullscreen = useVideoFullscreen({ isReady: currentVideo !== null });
+  const { isFullscreen, toggleFullscreen } = useVideoFullscreen({
+    isReady: currentVideo !== null,
+  });
 
   const selectVideo = useCallback(
     (video: Video | null) => setCurrentVideo(video),
@@ -97,20 +105,37 @@ export function VideoPlayerProvider({ initialQueue = [], children }: Props) {
     }
   }, [currentVideo, queue]);
 
+  // Must stay memoized: the provider re-renders on every playback tick, and a
+  // new value here would re-render the whole page along with it
+  const player = useMemo(
+    () => ({
+      ...playback,
+      isFullscreen,
+      toggleFullscreen,
+      queue,
+      setQueue,
+      currentVideo,
+      selectVideo,
+      next,
+      previous,
+    }),
+    [
+      playback,
+      isFullscreen,
+      toggleFullscreen,
+      queue,
+      currentVideo,
+      selectVideo,
+      next,
+      previous,
+    ],
+  );
+
   return (
-    <VideoPlayerContext.Provider
-      value={{
-        ...playback,
-        ...fullscreen,
-        queue,
-        setQueue,
-        currentVideo,
-        selectVideo,
-        next,
-        previous,
-      }}
-    >
-      {children}
+    <VideoPlayerContext.Provider value={player}>
+      <VideoProgressContext.Provider value={progress}>
+        {children}
+      </VideoProgressContext.Provider>
     </VideoPlayerContext.Provider>
   );
 }
@@ -120,6 +145,21 @@ export function useVideoPlayer() {
 
   if (!context) {
     throw new Error("useVideoPlayer must be used inside VideoPlayerProvider");
+  }
+
+  return context;
+}
+
+/**
+ * Playback position. Re-renders the caller several times a second while a
+ * video plays, so only use it in small components that display it. To read the
+ * time once (e.g. in a click handler), use `videoRef` instead.
+ */
+export function useVideoProgress() {
+  const context = useContext(VideoProgressContext);
+
+  if (!context) {
+    throw new Error("useVideoProgress must be used inside VideoPlayerProvider");
   }
 
   return context;

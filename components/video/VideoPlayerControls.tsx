@@ -12,16 +12,28 @@ import { useCallback } from "react";
 import { twMerge } from "tailwind-merge";
 
 import { formatVideoTime } from "./libs/videoPlayerUtils";
-import { useVideoPlayer } from "./provider/VideoPlayerProvider";
+import { useVideoPlayer, useVideoProgress } from "./provider/VideoPlayerProvider";
 
 const controlButtonClasses =
   "inline-flex size-10 items-center justify-center rounded-full cursor-pointer transition-[background-color,transform] duration-200 hover:bg-white/15 active:scale-90 focus-visible:outline-2 focus-visible:outline-white/70";
 
+/** Apart from the controls so only this text re-renders as the video plays */
+function VideoTime() {
+  const { currentTime, duration } = useVideoProgress();
+
+  return (
+    <div className="flex items-center gap-1 text-xs md:text-sm font-medium tabular-nums">
+      <span>{formatVideoTime(currentTime)}</span>
+      <span className="text-white/50">/</span>
+      <span className="text-white/70">{formatVideoTime(duration)}</span>
+    </div>
+  );
+}
+
 export default function VideoPlayerControls() {
   const {
     currentVideo,
-    currentTime,
-    duration,
+    videoRef,
     isPlaying,
     play,
     pause,
@@ -35,13 +47,13 @@ export default function VideoPlayerControls() {
   const isStreamOnline = currentVideo?.isStreamOnline ?? true;
 
   const handlePrevious = useCallback(() => {
-    if (currentTime >= 2) {
+    if ((videoRef.current?.currentTime ?? 0) >= 2) {
       seek(0);
       return;
     }
 
     previous();
-  }, [currentTime, previous, seek]);
+  }, [videoRef, previous, seek]);
 
   const handlePlay = useCallback(async () => {
     await play();
@@ -117,11 +129,7 @@ export default function VideoPlayerControls() {
               </button>
             </div>
 
-            <div className="flex items-center gap-1 text-xs md:text-sm font-medium tabular-nums">
-              <span>{formatVideoTime(currentTime)}</span>
-              <span className="text-white/50">/</span>
-              <span className="text-white/70">{formatVideoTime(duration)}</span>
-            </div>
+            <VideoTime />
           </div>
         )}
       </div>

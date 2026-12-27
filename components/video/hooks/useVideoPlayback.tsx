@@ -3,6 +3,7 @@ import {
   startTransition,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -128,18 +129,8 @@ export default function useVideoPlayback({ src, isLiveStream }: Options) {
     setIsBuffering(true);
   }, []);
 
-  return {
-    videoRef,
-    currentTime,
-    buffer,
-    duration,
-    isPlaying,
-    isLoaded,
-    isBuffering,
-    play,
-    pause,
-    seek,
-    videoEvents: {
+  const videoEvents = useMemo(
+    () => ({
       onCanPlay,
       onTimeUpdate,
       onDurationChange,
@@ -148,6 +139,38 @@ export default function useVideoPlayback({ src, isLiveStream }: Options) {
       onPause,
       onEnded,
       onWaiting,
-    },
-  };
+    }),
+    [
+      onCanPlay,
+      onTimeUpdate,
+      onDurationChange,
+      updateBuffer,
+      onPlay,
+      onPause,
+      onEnded,
+      onWaiting,
+    ],
+  );
+
+  const playback = useMemo(
+    () => ({
+      videoRef,
+      isPlaying,
+      isLoaded,
+      isBuffering,
+      play,
+      pause,
+      seek,
+      videoEvents,
+    }),
+    [isPlaying, isLoaded, isBuffering, play, pause, seek, videoEvents],
+  );
+
+  // Kept apart from `playback`: these change several times a second
+  const progress = useMemo(
+    () => ({ currentTime, buffer, duration }),
+    [currentTime, buffer, duration],
+  );
+
+  return { playback, progress };
 }
