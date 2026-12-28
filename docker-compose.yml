@@ -3,7 +3,7 @@
 # Do not re-list them in environment: or Compose substitutes from the host and can overwrite with empty.
 services:
   catcam:
-    image: ghcr.io/marcantoineblais/catcam:latest
+    image: ghcr.io/marcantoineblais/catcam:6d3db4855967f97754baa05340f9656b3bade6d5
     container_name: catcam
     env_file: stack.env
     restart: unless-stopped
