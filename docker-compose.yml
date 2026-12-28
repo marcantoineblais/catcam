@@ -27,10 +27,9 @@ services:
     networks:
       - private
   shinobi:
-    # Pinned to the :dev build of 2026-12-03. :dev moves, and every stack
-    # redeploy would otherwise pull whatever it points to. To update, pull the
-    # new build, check it records, then replace the digest.
-    image: registry.gitlab.com/shinobi-systems/shinobi:dev@sha256:5e99db1f50ab2615a0cc07668cae80a65104c986c2ea80833f77f9e7974d9eda
+    # Shinobi publishes no version tags. Don't pin :dev by digest: the registry
+    # drops the old build when :dev moves, and the stack can no longer deploy.
+    image: registry.gitlab.com/shinobi-systems/shinobi:dev
     container_name: shinobi
     restart: unless-stopped
     depends_on:
